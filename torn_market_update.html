@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Torn Items Browser</title>
+
+<style>
+	body{
+		font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;
+		margin:16px;
+		background:#1e1e1e;
+		color:#ddd;
+	}
+
+	.controls{
+		display:flex;
+		gap:8px;
+		align-items:center;
+		margin-bottom:12px;
+		flex-wrap:wrap;
+	}
+
+	input[type=text]{
+		flex:1;
+		padding:8px;
+		background:#2a2a2a;
+		border:1px solid #444;
+		color:#fff;
+	}
+
+	button, select{
+		padding:8px 12px;
+		background:#333;
+		color:#fff;
+		border:1px solid #444;
+	}
+
+	.search-input{
+		min-width:220px;
+		padding:8px;
+		background:#2a2a2a;
+		border:1px solid #444;
+		color:#fff;
+	}
+
+	.group{
+		border:1px solid #333;
+		border-radius:6px;
+		margin-bottom:10px;
+		overflow:hidden;
+		background:#262626;
+	}
+
+	.category-bar{
+		display:flex;
+		flex-wrap:wrap;
+		gap:8px;
+		margin:12px 0;
+		padding:10px;
+		border:1px solid #333;
+		border-radius:8px;
+		background:#202020;
+	}
+
+	.category-btn{
+		padding:8px 12px;
+		background:#303030;
+		color:#ddd;
+		border:1px solid #444;
+		border-radius:999px;
+		cursor:pointer;
+	}
+
+	.category-btn.active{
+		background:#4a4a4a;
+		color:#fff;
+		border-color:#666;
+	}
+
+	.category-panel{
+		border:1px solid #333;
+		border-radius:8px;
+		overflow:hidden;
+		background:#262626;
+	}
+
+	.search-panel{
+		border:1px solid #333;
+		border-radius:8px;
+		overflow:hidden;
+		background:#262626;
+		margin-top:12px;
+	}
+
+	.search-header{
+		padding:10px 12px;
+		border-bottom:1px solid #333;
+		background:#1b1b1b;
+		font-weight:700;
+	}
+
+	.search-sub{
+		margin-left:8px;
+		font-weight:400;
+		color:#aaa;
+	}
+
+	.modal-overlay{
+		position:fixed;
+		inset:0;
+		background:rgba(0,0,0,0.72);
+		display:none;
+		align-items:center;
+		justify-content:center;
+		padding:20px;
+		z-index:1000;
+	}
+
+	.modal-overlay.open{
+		display:flex;
+	}
+
+	.modal{
+		width:min(900px, 100%);
+		max-height:calc(100vh - 40px);
+		overflow:auto;
+		background:#222;
+		border:1px solid #444;
+		border-radius:12px;
+		box-shadow:0 20px 60px rgba(0,0,0,0.5);
+	}
+
+	.modal-head{
+		display:flex;
+		justify-content:space-between;
+		gap:12px;
+		align-items:flex-start;
+		padding:16px 18px;
+		border-bottom:1px solid #333;
+		background:#1b1b1b;
+	}
+
+	.modal-title{
+		font-size:20px;
+		font-weight:700;
+		color:#fff;
+	}
+
+	.modal-meta{
+		margin-top:4px;
+		color:#aaa;
+		font-size:13px;
+	}
+
+	.modal-close{
+		padding:8px 12px;
+		border:1px solid #555;
+		border-radius:8px;
+		background:#333;
+		color:#fff;
+		cursor:pointer;
+	}
+
+	.modal-body{
+		display:grid;
+		grid-template-columns:minmax(260px, 320px) 1fr;
+		gap:16px;
+		padding:18px;
+	}
+
+	.modal-image{
+		border:1px solid #3a3a3a;
+		border-radius:10px;
+		background:#151515;
+		padding:16px;
+		display:flex;
+		align-items:center;
+		justify-content:center;
+		min-height:280px;
+	}
+
+	.modal-image img{
+		max-width:100%;
+		max-height:360px;
+		object-fit:contain;
+	}
+
+	.modal-info{
+		display:grid;
+		gap:10px;
+	}
+
+	.modal-section{
+		border:1px solid #333;
+		border-radius:10px;
+		overflow:hidden;
+		background:#262626;
+	}
+
+	.modal-section-title{
+		padding:10px 12px;
+		border-bottom:1px solid #333;
+		background:#1b1b1b;
+		font-weight:700;
+	}
+
+	.modal-table{
+		display:grid;
+		grid-template-columns:repeat(2, minmax(0, 1fr));
+	}
+
+	.modal-row{
+		padding:10px 12px;
+		border-right:1px solid #333;
+		border-bottom:1px solid #333;
+	}
+
+	.modal-row:nth-child(2n){
+		border-right:none;
+	}
+
+	.modal-key{
+		font-size:12px;
+		color:#888;
+		margin-bottom:4px;
+	}
+
+	.modal-val{
+		font-size:14px;
+		color:#fff;
+		word-break:break-word;
+	}
+
+	.modal-json{
+		margin:0;
+		border-radius:0;
+		background:#111;
+		color:#cde8ff;
+		max-height:260px;
+		overflow:auto;
+	}
+
+	.group > summary{
+		background:#1b1b1b;
+		padding:10px;
+		cursor:pointer;
+		font-weight:700;
+		border-bottom:1px solid #333;
+	}
+
+	.items{
+		padding:10px;
+		display:grid;
+		grid-template-columns:repeat(5, minmax(0, 1fr));
+		gap:12px;
+	}
+
+	/* 🔥 NEW ITEM PANEL (matches screenshot) */
+	.item-panel{
+		background:#2b2b2b;
+		border:1px solid #3a3a3a;
+		border-radius:6px;
+		overflow:hidden;
+	}
+
+	.item-header{
+		padding:10px 12px;
+		border-bottom:1px solid #3a3a3a;
+	}
+
+	.item-title{
+		font-size:16px;
+		font-weight:700;
+		color:#fff;
+	}
+
+	.item-sub{
+		font-size:13px;
+		color:#aaa;
+		margin-top:2px;
+	}
+
+	.image-wrap{
+		padding:14px;
+		display:flex;
+		justify-content:center;
+		align-items:center;
+		background:#242424;
+	}
+
+	.image-frame{
+		width:220px;
+		height:160px;
+		border:1px solid #3a3a3a;
+		background:#1a1a1a;
+		display:flex;
+		align-items:center;
+		justify-content:center;
+	}
+
+	.image-frame img{
+		max-width:100%;
+		max-height:100%;
+		object-fit:contain;
+	}
+
+	.stats{
+		display:grid;
+		grid-template-columns:repeat(2,1fr);
+		border-top:1px solid #3a3a3a;
+	}
+
+	.stat{
+		padding:10px;
+		font-size:13px;
+		border-right:1px solid #3a3a3a;
+		border-bottom:1px solid #3a3a3a;
+	}
+
+	.stat:nth-child(2n){ border-right:none; }
+	.stat:nth-last-child(-n+2){ border-bottom:none; }
+
+	.stat-label{
+		color:#888;
+		font-size:12px;
+	}
+
+	.stat-value{
+		color:#fff;
+		margin-top:3px;
+		font-weight:600;
+	}
+
+	pre{
+		white-space:pre-wrap;
+		background:#111;
+		color:#0f0;
+		padding:8px;
+		border-radius:6px;
+	}
+</style>
+</head>
+
+<body>
+<h1>Torn Items Browser</h1>
+
+<div class="controls">
+	<input id="key" type="text" placeholder="Enter your Torn API key here" />
+	<button id="fetch">Fetch Items</button>
+	<input id="search" class="search-input" type="text" placeholder="Search by item name" />
+	<select id="sort">
+		<option value="ASC">ASC</option>
+		<option value="DESC">DESC</option>
+	</select>
+</div>
+
+<div id="status"></div>
+<div id="categoryBar"></div>
+<div id="searchResults"></div>
+<div id="content"></div>
+
+<div id="itemModal" class="modal-overlay" aria-hidden="true">
+	<div class="modal" role="dialog" aria-modal="true" aria-labelledby="itemModalTitle">
+		<div class="modal-head">
+			<div>
+				<div id="itemModalTitle" class="modal-title"></div>
+				<div id="itemModalMeta" class="modal-meta"></div>
+			</div>
+			<button id="itemModalClose" class="modal-close" type="button">Close</button>
+		</div>
+		<div class="modal-body">
+			<div class="modal-image">
+				<img id="itemModalImage" alt="" />
+			</div>
+			<div class="modal-info">
+				<div class="modal-section">
+					<div class="modal-section-title">Item Details</div>
+					<div id="itemModalTable" class="modal-table"></div>
+				</div>
+				<div class="modal-section">
+					<div class="modal-section-title">Raw Item Data</div>
+					<pre id="itemModalJson" class="modal-json"></pre>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+
+<details style="margin-top:12px">
+	<summary>Raw JSON</summary>
+	<pre id="raw"></pre>
+</details>
+
+<script>
+const btn = document.getElementById('fetch');
+const keyInput = document.getElementById('key');
+const status = document.getElementById('status');
+const categoryBar = document.getElementById('categoryBar');
+const searchResults = document.getElementById('searchResults');
+const content = document.getElementById('content');
+const itemModal = document.getElementById('itemModal');
+const itemModalTitle = document.getElementById('itemModalTitle');
+const itemModalMeta = document.getElementById('itemModalMeta');
+const itemModalImage = document.getElementById('itemModalImage');
+const itemModalTable = document.getElementById('itemModalTable');
+const itemModalJson = document.getElementById('itemModalJson');
+const itemModalClose = document.getElementById('itemModalClose');
+const raw = document.getElementById('raw');
+const searchInput = document.getElementById('search');
+const sortSel = document.getElementById('sort');
+
+let currentEntries = [];
+let currentType = '';
+let currentQuery = '';
+
+const currencyFormatter = new Intl.NumberFormat('en-US', {
+	style: 'currency',
+	currency: 'USD',
+	maximumFractionDigits: 0
+});
+
+const formatPrice = (value) => {
+	if(value === null || value === undefined || value === ''){
+		return 'N/A';
+	}
+
+	const numericValue = Number(value);
+	if(Number.isNaN(numericValue)){
+		return 'N/A';
+	}
+
+	return currencyFormatter.format(numericValue);
+};
+
+const formatModalValue = (value) => {
+	if(value === null || value === undefined || value === ''){
+		return 'N/A';
+	}
+
+	if(typeof value === 'object'){
+		return JSON.stringify(value);
+	}
+
+	return String(value);
+};
+
+const openItemModal = (item) => {
+	const title = item.name || 'Unnamed item';
+	itemModalTitle.textContent = title;
+	itemModalMeta.textContent = [item.type, item.sub_type].filter(Boolean).join(' · ');
+	itemModalImage.src = item.image || '';
+	itemModalImage.alt = title;
+	itemModalTable.innerHTML = '';
+	itemModalJson.textContent = JSON.stringify(item, null, 2);
+
+	const fieldOrder = [
+		['Name', item.name],
+		['Type', item.type],
+		['Sub Type', item.sub_type],
+		['Buy', formatPrice(item.value?.buy_price)],
+		['Sell', formatPrice(item.value?.sell_price)],
+		['Market', formatPrice(item.value?.market_price)],
+		['Circ', item.value?.circulation],
+		['Category', item.category],
+		['Description', item.description],
+		['Effect', item.effect]
+	];
+
+	for(const [label, value] of fieldOrder){
+		if(value === undefined || value === null || value === ''){
+			continue;
+		}
+
+		const row = document.createElement('div');
+		row.className = 'modal-row';
+
+		const key = document.createElement('div');
+		key.className = 'modal-key';
+		key.textContent = label;
+
+		const val = document.createElement('div');
+		val.className = 'modal-val';
+		val.textContent = formatModalValue(value);
+
+		row.appendChild(key);
+		row.appendChild(val);
+		itemModalTable.appendChild(row);
+	}
+
+	itemModal.classList.add('open');
+	itemModal.setAttribute('aria-hidden', 'false');
+};
+
+const closeItemModal = () => {
+	itemModal.classList.remove('open');
+	itemModal.setAttribute('aria-hidden', 'true');
+	itemModalImage.src = '';
+};
+
+itemModalClose.addEventListener('click', closeItemModal);
+
+itemModal.addEventListener('click', (event) => {
+	if(event.target === itemModal){
+		closeItemModal();
+	}
+});
+
+document.addEventListener('keydown', (event) => {
+	if(event.key === 'Escape' && itemModal.classList.contains('open')){
+		closeItemModal();
+	}
+});
+
+const createItemCard = (it) => {
+	const itemPanel = document.createElement('div');
+	itemPanel.className='item-panel';
+
+	const header = document.createElement('div');
+	header.className='item-header';
+
+	const title = document.createElement('div');
+	title.className='item-title';
+	title.textContent = it.name || 'Unnamed';
+
+	const sub = document.createElement('div');
+	sub.className='item-sub';
+	sub.textContent = it.sub_type || '';
+
+	header.appendChild(title);
+	header.appendChild(sub);
+
+	const imgWrap = document.createElement('div');
+	imgWrap.className='image-wrap';
+
+	const frame = document.createElement('div');
+	frame.className='image-frame';
+
+	const img = document.createElement('img');
+	img.src = it.image || '';
+	img.alt = it.name || 'Item image';
+	img.title = 'Click to view details';
+	img.style.cursor = 'pointer';
+	img.addEventListener('click', () => openItemModal(it));
+
+	frame.appendChild(img);
+	imgWrap.appendChild(frame);
+
+	const stats = document.createElement('div');
+	stats.className='stats';
+
+	const v = it.value || {};
+	const statData = [
+		['Buy', v.buy_price],
+		['Sell', v.sell_price],
+		['Market', v.market_price],
+		['Circ', v.circulation]
+	];
+
+	for(const [label, value] of statData){
+		const stat = document.createElement('div');
+		stat.className='stat';
+
+		const labelEl = document.createElement('div');
+		labelEl.className='stat-label';
+		labelEl.textContent = label;
+
+		const val = document.createElement('div');
+		val.className='stat-value';
+		val.textContent = label === 'Circ' ? (value ?? 'N/A') : formatPrice(value);
+
+		stat.appendChild(labelEl);
+		stat.appendChild(val);
+		stats.appendChild(stat);
+	}
+
+	itemPanel.appendChild(header);
+	itemPanel.appendChild(imgWrap);
+	itemPanel.appendChild(stats);
+	return itemPanel;
+};
+
+const renderCategoryView = () => {
+	if(!currentEntries.length) {
+		content.innerHTML = '';
+		return;
+	}
+
+	const selectedEntry = currentEntries.find(([type]) => type === currentType) || currentEntries[0];
+	const [, items] = selectedEntry;
+
+	content.innerHTML = '';
+	searchResults.innerHTML = '';
+
+	const panel = document.createElement('div');
+	panel.className = 'category-panel';
+
+	const container = document.createElement('div');
+	container.className='items';
+
+	for(const it of items){
+		container.appendChild(createItemCard(it));
+	}
+
+	panel.appendChild(container);
+	content.appendChild(panel);
+};
+
+const renderSearchResults = () => {
+	if(!currentEntries.length) {
+		searchResults.innerHTML = '';
+		return;
+	}
+
+	const query = currentQuery.trim().toLowerCase();
+	if(!query){
+		searchResults.innerHTML = '';
+		renderCategoryView();
+		return;
+	}
+
+	const matches = currentEntries.flatMap(([type, items]) =>
+		items
+			.filter(it => (it.name || '').toLowerCase().includes(query))
+			.map(it => ({ type, item: it }))
+	);
+
+	content.innerHTML = '';
+	searchResults.innerHTML = '';
+
+	const panel = document.createElement('div');
+	panel.className = 'search-panel';
+
+	const header = document.createElement('div');
+	header.className = 'search-header';
+	header.textContent = `Search results`;
+
+	const sub = document.createElement('span');
+	sub.className = 'search-sub';
+	sub.textContent = `${matches.length} item${matches.length === 1 ? '' : 's'} matching "${currentQuery.trim()}"`;
+	header.appendChild(sub);
+
+	const container = document.createElement('div');
+	container.className = 'items';
+
+	for(const match of matches){
+		container.appendChild(createItemCard(match.item));
+	}
+
+	panel.appendChild(header);
+	panel.appendChild(container);
+	searchResults.appendChild(panel);
+
+	if(matches.length === 0){
+		status.textContent = `No items found for "${currentQuery.trim()}".`;
+	}
+};
+
+searchInput.addEventListener('input', () => {
+	currentQuery = searchInput.value;
+	if(currentEntries.length){
+		if(currentQuery.trim()){
+			renderSearchResults();
+		}else{
+			renderCategoryView();
+		}
+	}
+});
+
+btn.addEventListener('click', async () => {
+	const key = keyInput.value.trim();
+	if(!key){ status.textContent='Please provide an API key.'; return; }
+
+	status.textContent='Fetching...';
+	categoryBar.innerHTML='';
+	searchResults.innerHTML='';
+	content.innerHTML='';
+	raw.textContent='';
+	currentEntries = [];
+	currentType = '';
+
+	try{
+		const sort = sortSel.value || 'ASC';
+		const url = `https://api.torn.com/v2/torn/items?cat=All&sort=${encodeURIComponent(sort)}&key=${encodeURIComponent(key)}`;
+
+		const res = await fetch(url);
+		if(!res.ok) throw new Error(res.status + ' ' + res.statusText);
+
+		const data = await res.json();
+		raw.textContent = JSON.stringify(data, null, 2);
+
+		if(!data.items){
+			status.textContent='No items in response.';
+			return;
+		}
+
+		const groups = {};
+		for(const it of data.items){
+			const t = it.type || 'Unknown';
+			groups[t] = groups[t] || [];
+			groups[t].push(it);
+		}
+
+		currentEntries = Object.entries(groups).sort();
+		currentType = currentEntries[0]?.[0] || '';
+
+		currentEntries.forEach(([type, items], index) => {
+			const button = document.createElement('button');
+			button.type = 'button';
+			button.className = 'category-btn' + (index === 0 ? ' active' : '');
+			button.textContent = `${type} (${items.length})`;
+			button.addEventListener('click', () => {
+				currentType = type;
+				categoryBar.querySelectorAll('.category-btn').forEach(btn => btn.classList.remove('active'));
+				button.classList.add('active');
+				if(currentQuery.trim()){
+					renderSearchResults();
+				}else{
+					renderCategoryView();
+				}
+			});
+			categoryBar.appendChild(button);
+		});
+
+		if(currentEntries.length){
+			if(currentQuery.trim()){
+				renderSearchResults();
+			}else{
+				renderCategoryView();
+			}
+		}
+
+		status.textContent = `Loaded ${data.items.length} items.`;
+
+	}catch(err){
+		status.textContent = 'Error: ' + err.message;
+	}
+});
+</script>
+
+</body>
+</html>
